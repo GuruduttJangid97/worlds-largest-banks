@@ -25,36 +25,52 @@ def log_progress(message):
     with open("./code_log.txt","a") as f: 
         f.write(timestamp + ' : ' + message + '\n')
 
+
 def extract(url, table_attribs):
     Header = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Referer": "https://www.google.com/"
-    }
-
-    df = pd.DataFrame(columns=table_attribs)
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.google.com/"
+        }
     response = requests.get(url, headers=Header)
-    Data = BeautifulSoup(response.text, "lxml")
-    tables = Data.find_all('tbody')
-    rows = tables[0].find_all('tr')
+    response.raise_for_status()
+
+    soup = BeautifulSoup(response.text, "lxml")
+    tables = soup.find_all("tbody")
+
+    rows = tables[0].find_all("tr")
+
+    data = []
 
     for row in rows:
-        cols = row.find_all('td')
-        if len(cols) >=2:
+        cols = row.find_all("td")
+        if len(cols) >= 3:
             data_dict = {
-                "Name" : cols[1].contents[2].text,
-                "MC_USD_Billion": float(cols[2].contents[0].text)
+                "Name": cols[1].get_text(strip=True),
+                "MC_USD_Billion": float(cols[2].get_text(strip=True))
             }
-            df1 = pd.DataFrame(data_dict, index=[0])
-            df = pd.concat([df,df1], ignore_index=True)
+
+            data.append(data_dict)
+    df = pd.DataFrame(data, columns=table_attribs)
+
     return df
 
 df = extract(url, table_attribs)
 print(df)
 
 def transform(df, csv_path):
-    csv = pd.read_csv(csv_path)
-    print(csv)
+    df1 = pd.read_csv(csv_path)
+    dict = df1.set_index('Currency').to_dict()['Rate']
+    print(dict)
+    
+    eur_rate = float(dict['EUR'])
+    gbp_rate = float(dict['GBP'])
+    inr_rate = float(dict['INR'])
+
+    df['MC_EUR_Billion'] = [np.round(x * eur_rate, 2) for x in df['MC_USD_Billion']]
+    df['MC_GBP_Billion'] = [np.round(x * gbp_rate, 2) for x in df['MC_USD_Billion']]
+    df['MC_INR_Billion'] = [np.round(x * inr_rate, 2) for x in df['MC_USD_Billion']]
+    
     return df
 
 transform(df, csv_path)
