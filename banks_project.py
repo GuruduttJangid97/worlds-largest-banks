@@ -12,12 +12,6 @@ db_name = 'World_Economies.db'
 table_name = 'Countries_by_GDP'
 csv_path =  './exchange_rate.csv'
 
-
-
-# Code for ETL operations on Country-GDP data
-
-# Importing the required libraries
-
 def log_progress(message):
     timestamp_format = '%Y-%h-%d-%H:%M:%S' # Year-Monthname-Day-Hour-Minute-Second 
     now = datetime.now() # get current timestamp 
@@ -70,7 +64,7 @@ def transform(df, csv_path):
     df['MC_EUR_Billion'] = [np.round(x * eur_rate, 2) for x in df['MC_USD_Billion']]
     df['MC_GBP_Billion'] = [np.round(x * gbp_rate, 2) for x in df['MC_USD_Billion']]
     df['MC_INR_Billion'] = [np.round(x * inr_rate, 2) for x in df['MC_USD_Billion']]
-    
+
     return df
 
 transform(df, csv_path)
